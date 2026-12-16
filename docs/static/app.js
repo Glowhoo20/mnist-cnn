@@ -40,6 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initCanvasStep();
   initFeaturesStep();
   initMathStep();
+  initQrShareModal();
   renderEmptyProbBars();
   fetchStatus();
   fetchMathStatus();
@@ -1629,4 +1630,59 @@ function showToast(message) {
   el.classList.remove("hidden");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.add("hidden"), 3200);
+}
+
+// ==================== QR PAYLAŞIM MODALI ====================
+const LIVE_PUBLIC_URL = "https://glowhoo20.github.io/mnist-cnn/docs/";
+
+function getQrShareUrl() {
+  if (window.location.hostname.endsWith("github.io")) {
+    return window.location.origin + window.location.pathname;
+  }
+  return LIVE_PUBLIC_URL;
+}
+
+function initQrShareModal() {
+  const modal = document.getElementById("qrModal");
+  const btnOpen = document.getElementById("btnOpenQr");
+  const btnClose = document.getElementById("btnCloseQr");
+  const backdrop = document.getElementById("qrModalBackdrop");
+  const btnCopy = document.getElementById("btnCopyQrUrl");
+  if (!modal || !btnOpen) return;
+
+  const openModal = () => {
+    const shareUrl = getQrShareUrl();
+    const img = document.getElementById("qrCodeImg");
+    const urlText = document.getElementById("qrUrlText");
+    if (urlText) urlText.textContent = shareUrl;
+    if (img) {
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&ecc=M&data=${encodeURIComponent(shareUrl)}`;
+    }
+    modal.classList.remove("hidden");
+  };
+
+  const closeModal = () => {
+    modal.classList.add("hidden");
+  };
+
+  btnOpen.addEventListener("click", openModal);
+  if (btnClose) btnClose.addEventListener("click", closeModal);
+  if (backdrop) backdrop.addEventListener("click", closeModal);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !modal.classList.contains("hidden")) {
+      closeModal();
+    }
+  });
+
+  if (btnCopy) {
+    btnCopy.addEventListener("click", async () => {
+      const shareUrl = getQrShareUrl();
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        showToast("Link kopyalandı!");
+      } catch {
+        showToast(shareUrl);
+      }
+    });
+  }
 }

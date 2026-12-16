@@ -53,6 +53,9 @@
     </nav>
 
     <div class="status-group">
+      <button id="btnOpenQr" class="btn btn-qr" type="button" title="Sınıfla paylaşmak için QR kodu göster">
+        QR Paylaş
+      </button>
       <span id="deviceBadge" class="badge badge-muted">Cihaz: ...</span>
       <span id="modelBadge" class="badge badge-warn">Model Eğitilmedi</span>
     </div>
@@ -926,6 +929,25 @@ sonuc = <span class="fn">guvenli_matematik_coz</span>(ifade) <span class="cm"># 
 
   <div id="toast" class="toast hidden"></div>
   <div id="filterTooltip" class="filter-tooltip hidden" role="tooltip"></div>
+
+  <!-- QR Paylaşım Penceresi (Sunumda Yansıtmak İçin) -->
+  <div id="qrModal" class="qr-modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="qr-modal-backdrop" id="qrModalBackdrop"></div>
+    <div class="qr-modal-card">
+      <button id="btnCloseQr" class="qr-close-btn" type="button" aria-label="Kapat">✕</button>
+      <span class="kicker">CANLI DENEME · TELEFONDAN TARATIN</span>
+      <h3 id="qrModalTitle">Uygulamayı Telefonunuzda Deneyin</h3>
+      <p class="qr-sub">Kameranızla QR kodu okutup kendi el yazınızla rakam ve matematik formülü test edebilirsiniz.</p>
+      <div class="qr-image-frame">
+        <img id="qrCodeImg" alt="Canlı site QR kodu" width="300" height="300" />
+      </div>
+      <div class="qr-url-row">
+        <code id="qrUrlText">https://glowhoo20.github.io/mnist-cnn/docs/</code>
+        <button id="btnCopyQrUrl" class="btn btn-secondary btn-mini" type="button">Kopyala</button>
+      </div>
+      <span class="qr-hint">Kapatmak için ESC tuşuna veya dışarıya tıklayın</span>
+    </div>
+  </div>
 
   <script src="static/static_engine.js"></script>
   <script src="static/app.js"></script>
