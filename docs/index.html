@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MNIST CNN — İnteraktif Yapay Zeka Sunumu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="static/style.css" />
+</head>
+<body>
+  <!-- Üst Gezinme & Sunum Çubuğu -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">CNN</div>
+      <div>
+        <h1>MNIST Evrişimli Sinir Ağı</h1>
+        <p class="brand-sub">Yapay Zeka Dersi — İnteraktif Sunum</p>
+      </div>
+    </div>
+
+    <nav class="stepper" aria-label="Sunum Adımları">
+      <button class="step-btn active" data-step="1">
+        <span class="step-num">1</span>
+        <span class="step-label">Veri Seti</span>
+      </button>
+      <div class="step-connector"></div>
+      <button class="step-btn" data-step="2">
+        <span class="step-num">2</span>
+        <span class="step-label">Eğitim &amp; MLP</span>
+      </button>
+      <div class="step-connector"></div>
+      <button class="step-btn" data-step="3">
+        <span class="step-num">3</span>
+        <span class="step-label">Değerlendirme</span>
+      </button>
+      <div class="step-connector"></div>
+      <button class="step-btn" data-step="4">
+        <span class="step-num">4</span>
+        <span class="step-label">Canlı Test</span>
+      </button>
+      <div class="step-connector"></div>
+      <button class="step-btn" data-step="5">
+        <span class="step-num">5</span>
+        <span class="step-label">CNN Ne Görüyor?</span>
+      </button>
+      <div class="step-connector"></div>
+      <button class="step-btn" data-step="6">
+        <span class="step-num">6</span>
+        <span class="step-label">Formül Çözücü</span>
+      </button>
+    </nav>
+
+    <div class="status-group">
+      <span id="deviceBadge" class="badge badge-muted">Cihaz: ...</span>
+      <span id="modelBadge" class="badge badge-warn">Model Eğitilmedi</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== ADIM 1: VERİ SETİ & NORMALİZASYON ==================== -->
+    <section id="step-1" class="step-section active">
+      <div class="section-header">
+        <div>
+          <span class="kicker">ADIM 01 / VERİ SETİ KEŞFİ &amp; NORMALİZASYON</span>
+          <h2>MNIST El Yazısı Rakamlar Veri Seti</h2>
+          <p class="subtitle">
+            28×28 piksel boyutundaki siyah-beyaz rakamları, sınıf dağılımını ve modele girmeden önceki normalizasyon dönüşümünü inceleyelim.
+          </p>
+        </div>
+        <div class="stat-pills">
+          <div class="stat-pill"><strong>60.000</strong><span>Eğitim</span></div>
+          <div class="stat-pill"><strong>10.000</strong><span>Test</span></div>
+          <div class="stat-pill"><strong>28 × 28</strong><span>Piksel</span></div>
+          <div class="stat-pill"><strong>0 – 9</strong><span>10 Sınıf</span></div>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <!-- Sol Taraf: Çıktılar -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-cyan"></span>
+              <h3>Çıktı: Veri Setinden Rastgele Örnekler</h3>
+            </div>
+            <div class="panel-actions">
+              <select id="sampleCount" class="select-input" aria-label="Örnek sayısı">
+                <option value="8">8 Örnek</option>
+                <option value="12" selected>12 Örnek</option>
+                <option value="16">16 Örnek</option>
+              </select>
+              <button id="btnRandomSamples" class="btn btn-primary">Rastgele Çek</button>
+            </div>
+          </div>
+
+          <div id="datasetGrid" class="dataset-grid">
+            <div class="loading-box">MNIST veri seti yükleniyor...</div>
+          </div>
+
+          <!-- Seçilen Rakamın Piksel & Normalizasyon İnceleyicisi -->
+          <div id="pixelInspector" class="inspector hidden">
+            <div class="inspector-preview">
+              <img id="inspectorImg" alt="Seçili rakam" />
+            </div>
+            <div class="inspector-info">
+              <div class="inspector-head">
+                <h4 id="inspectorTitle">Etiket: 0</h4>
+                <span id="inspectorIndex" class="mono-muted">İndeks #0</span>
+              </div>
+              <p class="inspector-desc">
+                Piksel değerleri önce <code>[0, 1]</code> aralığına ölçeklenir, ardından <code>(x - 0.1307) / 0.3081</code> ile normalize edilir.
+              </p>
+              <div id="inspectorStats" class="inspector-stats"></div>
+              <div id="normPreview" class="norm-preview"></div>
+            </div>
+          </div>
+
+          <!-- Sınıf Dağılımı Grafiği -->
+          <div class="dist-box">
+            <div class="dist-head">
+              <h4>Sınıf Dağılımı (60.000 Eğitim Örneği — Dengeli Veri Seti)</h4>
+              <span class="mono-muted">Ortalama ≈ 6.000 / sınıf</span>
+            </div>
+            <div id="classDistChart" class="dist-bars">
+              <div class="chart-empty">Dağılım yükleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ Taraf: Kod Bloğu -->
+        <div class="panel code-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="window-dots"><i></i><i></i><i></i></span>
+              <span class="filename">01_veri_seti_ve_normalizasyon.py</span>
+            </div>
+            <button id="btnRunDatasetCode" class="btn btn-run">▶ Kodu Çalıştır</button>
+          </div>
+          <pre class="code-block"><code><span class="kw">import</span> random
+<span class="kw">from</span> torchvision <span class="kw">import</span> datasets, transforms
+
+<span class="cm"># 1. Normalizasyon: gradyan inişini hızlandırır ve kararlı kılar</span>
+donusum = transforms.<span class="cls">Compose</span>([
+    transforms.<span class="cls">ToTensor</span>(),                    <span class="cm"># [0, 255] -> [0.0, 1.0]</span>
+    transforms.<span class="cls">Normalize</span>((<span class="num">0.1307</span>,), (<span class="num">0.3081</span>,)) <span class="cm"># (x - mean) / std</span>
+])
+
+<span class="cm"># 2. MNIST eğitim veri setini yükle (60.000 görüntü)</span>
+mnist_train = datasets.<span class="cls">MNIST</span>(
+    root=<span class="str">"./data"</span>, train=<span class="bool">True</span>, download=<span class="bool">True</span>, transform=donusum
+)
+
+<span class="kw">def</span> <span class="fn">rastgele_ornekler_cek</span>(adet=<span class="num">12</span>):
+    indeksler = random.<span class="fn">sample</span>(<span class="fn">range</span>(<span class="fn">len</span>(mnist_train)), adet)
+    ornekler = []
+    <span class="kw">for</span> idx <span class="kw">in</span> indeksler:
+        goruntu = mnist_train.data[idx]          <span class="cm"># 28x28 piksel</span>
+        etiket  = mnist_train.targets[idx].<span class="fn">item</span>() <span class="cm"># Gerçek sınıf (0-9)</span>
+        ornekler.<span class="fn">append</span>((idx, goruntu, etiket))
+    <span class="kw">return</span> ornekler
+
+ornekler = <span class="fn">rastgele_ornekler_cek</span>(adet=<span class="num" id="codeSampleCount">12</span>)</code></pre>
+          <div class="code-note">
+            <strong>Neden Normalizasyon?</strong> <code>0–255</code> aralığındaki büyük sayılar yerine ortalaması <code>0</code>, standart sapması <code>1</code> olan dağılım kullanıldığında sinir ağı çok daha hızlı ve dengeli öğrenir.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADIM 2: MODEL EĞİTİMİ & MLP KARŞILAŞTIRMASI ==================== -->
+    <section id="step-2" class="step-section">
+      <div class="section-header">
+        <div>
+          <span class="kicker">ADIM 02 / EVRİŞİMLİ SİNİR AĞI EĞİTİMİ &amp; MİMARİ KIYASLAMA</span>
+          <h2>CNN Modelini Eğitme &amp; Klasik YSA (MLP) Karşılaştırması</h2>
+          <p class="subtitle">
+            Her <strong>Epoch</strong> sonunda modelin doğruluğunu canlı izleyin ve neden düz bir Yapay Sinir Ağı (MLP) yerine <strong>CNN</strong> kullandığımızı gerçek sonuçlarla kıyaslayın.
+          </p>
+        </div>
+        <div class="arch-flow">
+          <span>1×28×28</span><i>→</i>
+          <span>Conv 32</span><i>→</i>
+          <span>Pool 14×14</span><i>→</i>
+          <span>Conv 64</span><i>→</i>
+          <span>Pool 7×7</span><i>→</i>
+          <span>FC 128</span><i>→</i>
+          <span class="arch-out">10 Sınıf</span>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <!-- Sol Taraf: Eğitim Kontrol, Grafikler, Tablo ve MLP Kıyaslama -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-emerald"></span>
+              <h3>Canlı Eğitim İzleme</h3>
+            </div>
+            <div class="train-controls">
+              <label class="inline-field">
+                <span>Epoch</span>
+                <select id="epochSelect" class="select-input">
+                  <option value="3">3</option>
+                  <option value="5" selected>5</option>
+                  <option value="8">8</option>
+                </select>
+              </label>
+              <label class="inline-field">
+                <span>Batch</span>
+                <select id="batchSelect" class="select-input">
+                  <option value="64" selected>64</option>
+                  <option value="128">128</option>
+                </select>
+              </label>
+              <button id="btnStartTrain" class="btn btn-emerald">Eğitimi Başlat</button>
+            </div>
+          </div>
+
+          <div class="train-progress-box">
+            <div class="progress-top">
+              <span id="trainStatusText">Eğitime başlamak için "Eğitimi Başlat" butonuna tıklayın.</span>
+              <span id="trainPercent" class="mono-accent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="trainProgressBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="metric-row">
+            <div class="metric-card">
+              <span class="metric-label">Aktif Epoch</span>
+              <strong id="metricEpoch">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Eğitim Doğruluğu</span>
+              <strong id="metricTrainAcc" class="text-cyan">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Test Doğruluğu</span>
+              <strong id="metricTestAcc" class="text-emerald">-</strong>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Test Kaybı (Loss)</span>
+              <strong id="metricTestLoss" class="text-amber">-</strong>
+            </div>
+          </div>
+
+          <div class="chart-card">
+            <div class="chart-header">
+              <h4>Epoch Bazlı Doğruluk Grafiği (%)</h4>
+              <div class="chart-legend">
+                <span><i class="leg-dot leg-cyan"></i> Eğitim Doğruluğu</span>
+                <span><i class="leg-dot leg-emerald"></i> Test Doğruluğu</span>
+              </div>
+            </div>
+            <div id="accuracyChart" class="chart-box">
+              <div class="chart-empty">Eğitim başladığında her epoch sonucu burada çizilecek.</div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="epoch-table">
+              <thead>
+                <tr>
+                  <th>Epoch</th>
+                  <th>Eğitim Kaybı</th>
+                  <th>Eğitim Doğruluğu</th>
+                  <th>Test Kaybı</th>
+                  <th>Test Doğruluğu</th>
+                  <th>Süre</th>
+                </tr>
+              </thead>
+              <tbody id="epochTableBody">
+                <tr><td colspan="6" class="empty-row">Henüz tamamlanmış epoch yok.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Klasik YSA (MLP) vs CNN Karşılaştırma Kartı -->
+          <div class="compare-card">
+            <div class="compare-head">
+              <div>
+                <h4>Neden Klasik YSA (MLP) Değil de CNN?</h4>
+                <p>Aynı MNIST veri setinde klasik tam bağlantılı ağ (MLP) ile CNN'i karşılaştırın.</p>
+              </div>
+              <button id="btnCompareMlp" class="btn btn-secondary">MLP ile Karşılaştır</button>
+            </div>
+            <div id="mlpCompareResult" class="compare-body">
+              <div class="chart-empty">Karşılaştırmayı görmek için butona tıklayın (2 epoch hızlı MLP eğitimi ~5 sn).</div>
+            </div>
+          </div>
+
+          <!-- 50 Epoch Aşırı Öğrenme (Overfitting) Deney Kartı -->
+          <div class="compare-card overfit-card">
+            <div class="compare-head">
+              <div>
+                <h4>Çok Fazla Eğitirsek Ne Olur? (50 Epoch Overfitting Deneyi)</h4>
+                <p>Dropout'suz bir CNN 50 tur eğitildiğinde ezberleme (overfitting) etkisini görün. <strong>Aktif modele dokunmaz.</strong></p>
+              </div>
+              <div class="overfit-actions">
+                <span class="badge badge-ok">İzole Deney</span>
+                <button id="btnToggleOverfit" class="btn btn-secondary">50 Epoch Grafiğini Göster</button>
+              </div>
+            </div>
+            <div id="overfitDemoBody" class="overfit-body hidden">
+              <div class="chart-empty">50 Epoch aşırı öğrenme verisi yükleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ Taraf: CNN & Eğitim Kod Bloğu -->
+        <div class="panel code-panel">
+          <div class="panel-header">
+            <div class="code-tabs">
+              <button class="code-tab active" data-codetab="cnn">CNN Mimarisi</button>
+              <button class="code-tab" data-codetab="loop">Eğitim Döngüsü</button>
+              <button class="code-tab" data-codetab="mlp">MLP (Kıyas)</button>
+            </div>
+            <span class="filename">02_cnn_egitim.py</span>
+          </div>
+
+          <pre id="code-cnn" class="code-block"><code><span class="kw">import</span> torch.nn <span class="kw">as</span> nn
+<span class="kw">import</span> torch.nn.functional <span class="kw">as</span> F
+
+<span class="kw">class</span> <span class="cls">MNIST_CNN</span>(nn.Module):
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        <span class="cm"># 1. Evrişim Katmanı: kenar ve çizgi özelliklerini çıkarır</span>
+        self.conv1 = nn.<span class="cls">Conv2d</span>(<span class="num">1</span>, <span class="num">32</span>, kernel_size=<span class="num">3</span>, padding=<span class="num">1</span>)
+        <span class="cm"># 2. Evrişim Katmanı: kıvrım ve şekilleri öğrenir</span>
+        self.conv2 = nn.<span class="cls">Conv2d</span>(<span class="num">32</span>, <span class="num">64</span>, kernel_size=<span class="num">3</span>, padding=<span class="num">1</span>)
+        self.pool  = nn.<span class="cls">MaxPool2d</span>(<span class="num">2</span>, <span class="num">2</span>)
+        self.drop1 = nn.<span class="cls">Dropout</span>(<span class="num">0.25</span>)
+        self.drop2 = nn.<span class="cls">Dropout</span>(<span class="num">0.50</span>)
+        self.fc1   = nn.<span class="cls">Linear</span>(<span class="num">64</span> * <span class="num">7</span> * <span class="num">7</span>, <span class="num">128</span>)
+        self.fc2   = nn.<span class="cls">Linear</span>(<span class="num">128</span>, <span class="num">10</span>)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        x = self.<span class="fn">pool</span>(F.<span class="fn">relu</span>(self.<span class="fn">conv1</span>(x)))  <span class="cm"># 32 x 14 x 14</span>
+        x = self.<span class="fn">pool</span>(F.<span class="fn">relu</span>(self.<span class="fn">conv2</span>(x)))  <span class="cm"># 64 x 7 x 7</span>
+        x = self.<span class="fn">drop1</span>(x).<span class="fn">flatten</span>(<span class="num">1</span>)          <span class="cm"># 3136 özellik</span>
+        x = self.<span class="fn">drop2</span>(F.<span class="fn">relu</span>(self.<span class="fn">fc1</span>(x)))   <span class="cm"># 128 nöron</span>
+        <span class="kw">return</span> self.<span class="fn">fc2</span>(x)                    <span class="cm"># 10 sınıf skoru</span></code></pre>
+
+          <pre id="code-loop" class="code-block hidden"><code>optimizer = torch.optim.<span class="cls">Adam</span>(model.<span class="fn">parameters</span>(), lr=<span class="num">0.001</span>)
+criterion = nn.<span class="cls">CrossEntropyLoss</span>()
+
+<span class="kw">for</span> epoch <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, epochs + <span class="num">1</span>):
+    model.<span class="fn">train</span>()
+    <span class="kw">for</span> goruntuler, etiketler <span class="kw">in</span> train_loader:
+        optimizer.<span class="fn">zero_grad</span>()
+        cikti = <span class="fn">model</span>(goruntuler)         <span class="cm"># İleri yayılım</span>
+        kayip = <span class="fn">criterion</span>(cikti, etiketler) <span class="cm"># Hata hesabı</span>
+        kayip.<span class="fn">backward</span>()                   <span class="cm"># Geri yayılım</span>
+        optimizer.<span class="fn">step</span>()                   <span class="cm"># Ağırlık güncelle</span>
+
+    <span class="cm"># Her epoch sonunda 10.000 test görüntüsü ile ölçüm</span>
+    model.<span class="fn">eval</span>()
+    <span class="kw">with</span> torch.<span class="fn">no_grad</span>():
+        test_dogruluk = <span class="fn">evaluate</span>(model, test_loader)</code></pre>
+
+          <pre id="code-mlp" class="code-block hidden"><code><span class="kw">class</span> <span class="cls">SimpleMLP</span>(nn.Module):
+    <span class="cm"># Klasik YSA: 28x28 görüntüyü 784 uzunlukta düz vektör yapar</span>
+    <span class="cm"># Komşu piksel (2B uzamsal) ilişkisini kaybeder!</span>
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        <span class="fn">super</span>().<span class="fn">__init__</span>()
+        self.fc1 = nn.<span class="cls">Linear</span>(<span class="num">28</span> * <span class="num">28</span>, <span class="num">128</span>)
+        self.fc2 = nn.<span class="cls">Linear</span>(<span class="num">128</span>, <span class="num">64</span>)
+        self.fc3 = nn.<span class="cls">Linear</span>(<span class="num">64</span>, <span class="num">10</span>)
+
+    <span class="kw">def</span> <span class="fn">forward</span>(self, x):
+        x = x.<span class="fn">flatten</span>(<span class="num">1</span>)
+        x = F.<span class="fn">relu</span>(self.<span class="fn">fc1</span>(x))
+        x = F.<span class="fn">relu</span>(self.<span class="fn">fc2</span>(x))
+        <span class="kw">return</span> self.<span class="fn">fc3</span>(x)</code></pre>
+
+          <div class="code-note">
+            <strong>Epoch Nedir?</strong> Modelin 60.000 eğitim görüntüsünün tamamını bir kez görüp ağırlıklarını güncellemesine <strong>1 Epoch</strong> denir. CNN, 2B filtrelerle komşu piksel desenlerini koruduğu için görüntü tanımada klasik MLP'den daha başarılıdır.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADIM 3: MODEL DEĞERLENDİRME (CONFUSION MATRIX) ==================== -->
+    <section id="step-3" class="step-section">
+      <div class="section-header">
+        <div>
+          <span class="kicker">ADIM 03 / MODEL DEĞERLENDİRME &amp; HATA ANALİZİ</span>
+          <h2>Karışıklık Matrisi (Confusion Matrix) &amp; Hatalı Tahminler</h2>
+          <p class="subtitle">
+            10.000 test görüntüsü üzerinde sadece genel doğruluğa değil, modelin <strong>hangi rakamları birbiriyle karıştırdığına</strong> ve <strong>yanlış bildiği gerçek örneklere</strong> bakalım.
+          </p>
+        </div>
+        <button id="btnRunEval" class="btn btn-primary">10.000 Test Verisinde Değerlendir</button>
+      </div>
+
+      <div class="split-layout">
+        <!-- Sol Taraf: Confusion Matrix + Hatalı Tahminler -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-cyan"></span>
+              <h3>10×10 Karışıklık Matrisi (Satır: Gerçek, Sütun: Tahmin)</h3>
+            </div>
+            <span id="evalSummaryBadge" class="badge badge-muted">Hesaplanmadı</span>
+          </div>
+
+          <div class="cm-section">
+            <div id="cmHoverInfo" class="cm-hover-bar">
+              Hücrelerin üzerine gelerek gerçek ve tahmin sayılarını inceleyin.
+            </div>
+            <div id="confusionMatrixWrap" class="cm-wrap">
+              <div class="loading-box">Değerlendirmeyi görmek için "10.000 Test Verisinde Değerlendir" butonuna tıklayın.</div>
+            </div>
+          </div>
+
+          <div class="eval-subhead">
+            <h4>Modelin Yanlış Tahmin Ettiği Gerçek MNIST Örnekleri</h4>
+            <span id="topConfusionsText" class="mono-muted"></span>
+          </div>
+          <div id="misclassifiedGrid" class="misclassified-grid">
+            <div class="chart-empty">Değerlendirme sonrası hatalı örnekler burada listelenir.</div>
+          </div>
+        </div>
+
+        <!-- Sağ Taraf: Sınıf Bazlı Metrikler & Kod -->
+        <div class="panel code-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="window-dots"><i></i><i></i><i></i></span>
+              <span class="filename">03_hata_analizi.py</span>
+            </div>
+            <span class="badge badge-muted">Precision / Recall / F1</span>
+          </div>
+
+          <div class="table-wrap" style="padding-top: 12px;">
+            <table class="epoch-table">
+              <thead>
+                <tr>
+                  <th>Rakam</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-Skor</th>
+                  <th>Hata</th>
+                </tr>
+              </thead>
+              <tbody id="perClassTableBody">
+                <tr><td colspan="5" class="empty-row">Değerlendirme bekleniyor...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <pre class="code-block compact"><code><span class="cm"># 10.000 test görüntüsü için Karışıklık Matrisi (10x10)</span>
+cm = np.<span class="fn">zeros</span>((<span class="num">10</span>, <span class="num">10</span>), dtype=int)
+hatalar = []
+
+<span class="kw">with</span> torch.<span class="fn">no_grad</span>():
+    <span class="kw">for</span> goruntu, gercek <span class="kw">in</span> test_loader:
+        tahmin = <span class="fn">model</span>(goruntu).<span class="fn">argmax</span>(dim=<span class="num">1</span>)
+        <span class="kw">for</span> g, t <span class="kw">in</span> <span class="fn">zip</span>(gercek, tahmin):
+            cm[g, t] += <span class="num">1</span>
+            <span class="kw">if</span> g != t:
+                hatalar.<span class="fn">append</span>((g, t))  <span class="cm"># Hatalı örneği kaydet</span></code></pre>
+          <div class="code-note">
+            <strong>Akademik Yorum:</strong> Köşegendeki (diyagonal) değerler doğru tahminleri, köşegen dışındaki sayılar ise karışan sınıfları gösterir. Çoğu hata, el yazısı belirsiz olan <code>4↔9</code> veya <code>3↔5</code> gibi örneklerden kaynaklanır.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADIM 4: CANLI TEST & STRES TESTİ ==================== -->
+    <section id="step-4" class="step-section">
+      <div class="section-header">
+        <div>
+          <span class="kicker">ADIM 04 / CANLI TEST, ÖN İŞLEME VE STRES TESTİ</span>
+          <h2>Renkli Çizimden CNN Tahminine Adım Adım</h2>
+          <p class="subtitle">
+            Sol kanvasa istediğiniz renkte bir rakam çizin — çizerken olasılıklar <strong>anlık</strong> hesaplanır. Alt kısımdaki <strong>Stres Testi</strong> ile döndürme ve gürültünün modele etkisini de test edebilirsiniz.
+          </p>
+        </div>
+        <div id="testWarningBadge" class="badge badge-warn hidden">
+          Önce 2. adımda modeli eğitin
+        </div>
+      </div>
+
+      <div class="split-layout test-layout">
+        <!-- Sol Taraf: Büyük Renkli Çizim Kanvası -->
+        <div class="panel canvas-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-pink"></span>
+              <h3>Çizim Kanvası</h3>
+            </div>
+            <div class="panel-actions">
+              <label class="live-toggle" title="Çizerken anlık tahmin yap">
+                <input type="checkbox" id="livePredictToggle" checked />
+                <span>Canlı Tahmin</span>
+              </label>
+              <button id="btnClearCanvas" class="btn btn-ghost">Temizle</button>
+            </div>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas id="drawCanvas" width="420" height="420"></canvas>
+            <div id="canvasHint" class="canvas-hint">Buraya farklı renklerde bir rakam (0–9) çizin</div>
+          </div>
+
+          <!-- Çizerken Anlık Özet Tahmin Şeridi -->
+          <div id="liveBanner" class="live-banner">
+            <div class="live-banner-left">
+              <span class="live-pulse"></span>
+              <span class="live-title">Anlık Tahmin</span>
+            </div>
+            <div class="live-banner-right">
+              <strong id="liveDigit" class="live-digit">-</strong>
+              <span id="liveConf" class="live-conf">%0.00</span>
+            </div>
+          </div>
+
+          <!-- Renk Paleti ve Fırça Kalınlığı -->
+          <div class="draw-toolbar">
+            <div class="palette" id="colorPalette" aria-label="Renk seçimi">
+              <button class="swatch active" data-color="#111827" style="background:#111827" title="Siyah"></button>
+              <button class="swatch" data-color="#ef4444" style="background:#ef4444" title="Kırmızı"></button>
+              <button class="swatch" data-color="#2563eb" style="background:#2563eb" title="Mavi"></button>
+              <button class="swatch" data-color="#10b981" style="background:#10b981" title="Yeşil"></button>
+              <button class="swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Mor"></button>
+              <button class="swatch" data-color="#f97316" style="background:#f97316" title="Turuncu"></button>
+              <button class="swatch" data-color="#ec4899" style="background:#ec4899" title="Pembe"></button>
+              <button class="swatch" data-color="#06b6d4" style="background:#06b6d4" title="Turkuaz"></button>
+            </div>
+
+            <label class="brush-control">
+              <span>Kalınlık: <strong id="brushVal">22</strong>px</span>
+              <input id="brushSize" type="range" min="10" max="36" value="22" />
+            </label>
+          </div>
+
+          <!-- Modelin Sınırları / Stres Testi -->
+          <div class="stress-bar">
+            <span class="stress-label">Stres Testi:</span>
+            <div class="stress-btns">
+              <button id="btnRotateLeft" class="btn btn-mini" title="Çizimi sola 15° döndür">↺ -15°</button>
+              <button id="btnRotateRight" class="btn btn-mini" title="Çizimi sağa 15° döndür">↻ +15°</button>
+              <button id="btnAddNoise" class="btn btn-mini" title="Rastgele gürültü ekle">Gürültü Ekle</button>
+              <button id="btnRestoreDraw" class="btn btn-mini btn-mini-accent" title="İlk çizime geri dön">Orijinale Dön</button>
+            </div>
+          </div>
+
+          <div class="canvas-actions">
+            <button id="btnStepPipeline" class="btn btn-secondary">
+              Adım Adım İlerlet (<span id="pipelineStepCounter">1/3</span>)
+            </button>
+            <button id="btnPredictAll" class="btn btn-primary">
+              Tümünü Çalıştır &amp; Tahmin Et
+            </button>
+          </div>
+        </div>
+
+        <!-- Sağ Taraf: Eş Zamanlı Ön İşleme (Siyah-Beyaz + Ortala) & Olasılık Tahminleri -->
+        <div class="panel pipeline-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-cyan"></span>
+              <h3>Ön İşleme &amp; Olasılık Tahminleri</h3>
+            </div>
+            <span class="badge badge-live">Eş Zamanlı Görünüm</span>
+          </div>
+
+          <!-- Üst Bölüm: 1. Siyah-Beyaz ve 2. Ortala & 28x28 Yan Yana -->
+          <div class="pipeline-visual-grid">
+            <div id="pipe-card-1" class="pipeline-step-card">
+              <div class="pipeline-step-head">
+                <span class="pipe-num">1</span>
+                <span>Siyah-Beyaza Çevir</span>
+              </div>
+              <div class="preview-frame">
+                <img id="previewGrayscale" class="hidden" alt="Siyah beyaz çıktı" />
+                <span id="emptyGrayscale" class="preview-placeholder">Çizim bekleniyor...</span>
+              </div>
+              <span id="metaGrayscale" class="preview-meta">RGB → Tek Kanal (0–255)</span>
+            </div>
+
+            <div class="pipeline-flow-arrow" aria-hidden="true">→</div>
+
+            <div id="pipe-card-2" class="pipeline-step-card">
+              <div class="pipeline-step-head">
+                <span class="pipe-num">2</span>
+                <span>Ortala &amp; 28×28</span>
+              </div>
+              <div class="preview-frame pixelated-frame">
+                <img id="previewCentered" class="hidden pixelated" alt="28x28 ortalanmış çıktı" />
+                <span id="emptyCentered" class="preview-placeholder">Çizim bekleniyor...</span>
+              </div>
+              <span id="metaCentered" class="preview-meta">Hedef: 28 × 28 piksel</span>
+            </div>
+          </div>
+
+          <!-- Orta Bölüm: 3. CNN Olasılık Tahmini (%) -->
+          <div id="pipe-card-3" class="pipeline-prob-section">
+            <div class="pipeline-step-head prob-head">
+              <span class="pipe-num">3</span>
+              <span>Olasılık Tahmini (%)</span>
+            </div>
+
+            <div class="prediction-hero">
+              <div class="pred-digit-box">
+                <span class="pred-label">Tahmin</span>
+                <strong id="predDigit">-</strong>
+              </div>
+              <div class="pred-summary">
+                <div class="pred-conf-row">
+                  <span>Güven Oranı</span>
+                  <strong id="predConfidence">%0.00</strong>
+                </div>
+                <p id="predDescription" class="pred-desc">
+                  Çizim yaparken siyah-beyaz dönüşüm, 28×28 ortalama ve 0–9 olasılıkları aynı anda güncellenir.
+                </p>
+              </div>
+            </div>
+
+            <div id="probBars" class="prob-bars"></div>
+          </div>
+
+          <!-- Alt Bölüm: İsteğe Bağlı Açılır Kod Detayları -->
+          <details class="pipeline-code-details">
+            <summary>İşlem Adımlarının Python Kodunu Göster (1 · 2 · 3)</summary>
+            <div class="pipeline-tabs">
+              <button class="pipe-tab active" data-pipe="1">
+                <span class="pipe-num">1</span> Siyah-Beyaz Kodu
+              </button>
+              <button class="pipe-tab" data-pipe="2">
+                <span class="pipe-num">2</span> Ortala &amp; 28×28 Kodu
+              </button>
+              <button class="pipe-tab" data-pipe="3">
+                <span class="pipe-num">3</span> CNN Tahmin Kodu
+              </button>
+            </div>
+
+            <div id="pipe-stage-1" class="pipe-stage active">
+              <pre class="code-block compact"><code><span class="cm"># Renkli kanvas görüntüsünü siyah-beyaza (MNIST formatına) çevir</span>
+rgb = np.<span class="fn">array</span>(canvas_goruntu, dtype=np.float32)
+mesafe = np.<span class="fn">sqrt</span>(np.<span class="fn">sum</span>((<span class="num">255.0</span> - rgb) ** <span class="num">2</span>, axis=<span class="num">2</span>))
+siyah_beyaz = np.<span class="fn">clip</span>(mesafe * <span class="num">1.45</span>, <span class="num">0</span>, <span class="num">255</span>).<span class="fn">astype</span>(np.uint8)
+siyah_beyaz[siyah_beyaz < <span class="num">18</span>] = <span class="num">0</span></code></pre>
+            </div>
+
+            <div id="pipe-stage-2" class="pipe-stage">
+              <pre class="code-block compact"><code><span class="cm"># 1. Sınır kutusunu bul ve kırp</span>
+ys, xs = np.<span class="fn">where</span>(siyah_beyaz > <span class="num">20</span>)
+kirpilmis = bw_img.<span class="fn">crop</span>((xs.<span class="fn">min</span>(), ys.<span class="fn">min</span>(), xs.<span class="fn">max</span>()+<span class="num">1</span>, ys.<span class="fn">max</span>()+<span class="num">1</span>))
+
+<span class="cm"># 2. Oranı koruyarak 20x20'ye ölçekle ve 28x28 merkezine hizala</span>
+olcek = <span class="num">20.0</span> / <span class="fn">max</span>(kirpilmis.size)
+kucuk = kirpilmis.<span class="fn">resize</span>((<span class="fn">int</span>(w * olcek), <span class="fn">int</span>(h * olcek)))
+girdi_28x28 = <span class="fn">kutle_merkezine_ortala</span>(kucuk, hedef=(<span class="num">28</span>, <span class="num">28</span>))</code></pre>
+            </div>
+
+            <div id="pipe-stage-3" class="pipe-stage">
+              <pre class="code-block compact"><code><span class="cm"># 28x28 görüntüyü normalize et ve CNN modeline ver</span>
+tensor = (torch.<span class="fn">from_numpy</span>(girdi_28x28 / <span class="num">255.0</span>) - <span class="num">0.1307</span>) / <span class="num">0.3081</span>
+<span class="kw">with</span> torch.<span class="fn">no_grad</span>():
+    skorlar = <span class="fn">model</span>(tensor.<span class="fn">unsqueeze</span>(<span class="num">0</span>).<span class="fn">unsqueeze</span>(<span class="num">0</span>))
+    olasiliklar = F.<span class="fn">softmax</span>(skorlar, dim=<span class="num">1</span>) * <span class="num">100</span>
+    tahmin = olasiliklar.<span class="fn">argmax</span>().<span class="fn">item</span>()</code></pre>
+            </div>
+          </details>
+
+          <div class="code-note">
+            <strong>Stres Testi Notu:</strong> Rakamı fazla döndürdüğünüzde veya yoğun gürültü eklediğinizde güven oranı düşebilir. Gerçek sistemlerde bunu çözmek için eğitim verisine <strong>Data Augmentation (Veri Artırma)</strong> uygulanır.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ADIM 5: CNN NE GÖRÜYOR? (FEATURE MAPS) ==================== -->
+    <section id="step-5" class="step-section">
+      <div class="section-header">
+        <div>
+          <span class="kicker">ADIM 05 / KARAKUTUYU AÇMA (AÇIKLANABİLİR YAPAY ZEKA)</span>
+          <h2>CNN Katmanları İçeride Ne Görüyor? (Özellik Haritaları)</h2>
+          <p class="subtitle">
+            Çizdiğiniz (veya seçtiğiniz) rakamın <strong>Conv1 (32 filtre)</strong> ve <strong>Conv2 (64 filtre)</strong> katmanlarındaki canlı aktivasyon haritalarını inceleyin.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <button id="btnFeatLast" class="btn btn-secondary">Son Kanvas Çizimini Göster</button>
+          <button id="btnFeatRandom" class="btn btn-primary">Rastgele MNIST Örneği</button>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <!-- Sol Taraf: Girdi + Conv1 + Conv2 Haritaları -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-emerald"></span>
+              <h3 id="featSourceTitle">Özellik Haritaları (Feature Maps)</h3>
+            </div>
+            <span id="featPredBadge" class="badge badge-ok">Tahmin: -</span>
+          </div>
+
+          <div class="feat-input-bar">
+            <div class="feat-input-box">
+              <img id="featInputImg" class="pixelated hidden" alt="28x28 girdi" />
+              <span id="featInputPlaceholder" class="preview-placeholder">Yükleniyor</span>
+            </div>
+            <div class="feat-input-desc">
+              <h4>Hiyerarşik Özellik Öğrenimi</h4>
+              <p>
+                Her kare bir filtrenin bu rakama verdiği tepki haritasıdır. Bir karenin üzerine gelerek o filtrenin aradığı deseni inceleyebilirsiniz.
+              </p>
+            </div>
+          </div>
+
+          <!-- Aktivasyon Renk Skalası (Legend) -->
+          <div class="feat-color-legend" aria-label="Aktivasyon renk skalası">
+            <div class="fcl-head">
+              <span>Renk Anlamı (Aktivasyon Şiddeti)</span>
+              <span class="mono-muted">0% (Tepki Yok) → 100% (Tam Eşleşme)</span>
+            </div>
+            <div class="fcl-gradient"></div>
+            <div class="fcl-stops">
+              <span class="fcl-stop"><i style="background:#020617"></i>Siyah/Lacivert: Tepki yok</span>
+              <span class="fcl-stop"><i style="background:#22d3ee"></i>Turkuaz: Orta aktivasyon</span>
+              <span class="fcl-stop"><i style="background:#10b981"></i>Yeşil: Güçlü eşleşme</span>
+              <span class="fcl-stop"><i style="background:#facc15"></i>Parlak Sarı: En yüksek tepki</span>
+            </div>
+          </div>
+
+          <div class="feat-group">
+            <div class="feat-group-head">
+              <h4>1. Evrişim Katmanı (Conv1 + ReLU + Pool)</h4>
+              <span class="mono-muted">32 Filtre × 14×14 piksel</span>
+            </div>
+            <div id="conv1Grid" class="feat-grid conv1-grid">
+              <div class="chart-empty">Özellik haritaları bekleniyor...</div>
+            </div>
+          </div>
+
+          <div class="feat-group">
+            <div class="feat-group-head">
+              <h4>2. Evrişim Katmanı (Conv2 + ReLU + Pool)</h4>
+              <span class="mono-muted">64 Filtre × 7×7 piksel (İlk 32 Filtre)</span>
+            </div>
+            <div id="conv2Grid" class="feat-grid conv2-grid">
+              <div class="chart-empty">Özellik haritaları bekleniyor...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ Taraf: Kod Bloğu -->
+        <div class="panel code-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="window-dots"><i></i><i></i><i></i></span>
+              <span class="filename">05_ozellik_haritalari.py</span>
+            </div>
+            <span class="badge badge-muted">Feature Maps</span>
+          </div>
+
+          <pre class="code-block"><code><span class="kw">def</span> <span class="fn">forward_with_features</span>(self, x):
+    <span class="cm"># 1. Katman: 32 farklı 3x3 filtre ile kenar &amp; çizgi tespiti</span>
+    f1 = self.<span class="fn">pool</span>(F.<span class="fn">relu</span>(self.<span class="fn">conv1</span>(x)))   <span class="cm"># (1, 32, 14, 14)</span>
+
+    <span class="cm"># 2. Katman: 64 filtre ile kıvrım, halka ve köşe tespiti</span>
+    f2 = self.<span class="fn">pool</span>(F.<span class="fn">relu</span>(self.<span class="fn">conv2</span>(f1)))  <span class="cm"># (1, 64, 7, 7)</span>
+
+    <span class="cm"># Sınıflandırma katmanı: çıkarılan 3136 özelliği oylar</span>
+    flat   = torch.<span class="fn">flatten</span>(f2, <span class="num">1</span>)
+    logits = self.<span class="fn">fc2</span>(F.<span class="fn">relu</span>(self.<span class="fn">fc1</span>(flat)))
+    <span class="kw">return</span> logits, f1, f2
+
+<span class="cm"># Çizilen rakamın ara katman görüntülerini çıkar</span>
+logits, conv1_harita, conv2_harita = model.<span class="fn">forward_with_features</span>(tensor)</code></pre>
+
+          <div class="code-note">
+            <strong>Sunum Özeti:</strong>
+            <ul class="summary-list">
+              <li><strong>Conv1 (14×14):</strong> Yatay, dikey ve eğik kenar filtreleri rakamın ana hatlarını ortaya çıkarır.</li>
+              <li><strong>Conv2 (7×7):</strong> Daha soyut parçaları (ör. 8'in halkaları, 7'nin üst köşesi) kodlar.</li>
+              <li><strong>FC Katmanı:</strong> Bu 64 haritanın birleşimine bakarak 0–9 olasılıklarını üretir.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ==================== ADIM 6: ÇOKLU SAYI & MATEMATİK FORMÜL ÇÖZÜCÜ ==================== -->
+    <section id="step-6" class="step-section">
+      <div class="section-header">
+        <div>
+          <span class="kicker">ADIM 06 / FİNAL — 16 SINIFLI MATEMATİK CNN &amp; FORMÜL ÇÖZÜCÜ</span>
+          <h2>Çoklu Sayı Algılama &amp; El Yazısı Formül Çözme</h2>
+          <p class="subtitle">
+            MNIST rakamlarına (<code>0–9</code>) ek olarak 6 matematik sembolüyle (<code>+ - × ÷ ( )</code>) eğitilen <strong>16 sınıflı CNN</strong> ve <strong>Bağlı Bileşen Segmentasyonu</strong> ile birden fazla basamaklı işlemleri tek seferde çözün.
+          </p>
+        </div>
+        <div class="panel-actions">
+          <span id="mathModelBadge" class="badge badge-warn">Matematik Modeli Hazırlanıyor</span>
+          <button id="btnTrainMath" class="btn btn-emerald">16 Sınıflı Modeli Eğit</button>
+        </div>
+      </div>
+
+      <div class="split-layout math-layout">
+        <!-- Sol Taraf: Geniş Formül Kanvası + Sonuç + Segmentasyon -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="dot dot-cyan"></span>
+              <h3>Geniş Formül Kanvası (Örnek: 12 + 5, 24 × 3, (8 + 4) ÷ 2)</h3>
+            </div>
+            <div class="panel-actions">
+              <label class="live-toggle" title="Her çizgi bittiğinde otomatik çöz">
+                <input type="checkbox" id="mathLiveToggle" checked />
+                <span>Canlı Çöz</span>
+              </label>
+              <button id="btnUndoMath" class="btn btn-ghost" title="Son çizgiyi geri al">↶ Geri Al</button>
+              <button id="btnClearMath" class="btn btn-ghost">Temizle</button>
+            </div>
+          </div>
+
+          <div class="math-canvas-stage">
+            <canvas id="mathCanvas" width="760" height="240"></canvas>
+            <div id="mathCanvasHint" class="canvas-hint">
+              Buraya çok basamaklı bir matematik işlemi yazın (ör. 12 + 5 veya (8+4)÷2)
+            </div>
+          </div>
+
+          <div class="draw-toolbar">
+            <div class="palette" id="mathColorPalette" aria-label="Formül renk seçimi">
+              <button class="swatch active" data-color="#111827" style="background:#111827" title="Siyah"></button>
+              <button class="swatch" data-color="#2563eb" style="background:#2563eb" title="Mavi"></button>
+              <button class="swatch" data-color="#ef4444" style="background:#ef4444" title="Kırmızı"></button>
+              <button class="swatch" data-color="#10b981" style="background:#10b981" title="Yeşil"></button>
+              <button class="swatch" data-color="#8b5cf6" style="background:#8b5cf6" title="Mor"></button>
+              <button class="swatch" data-color="#f97316" style="background:#f97316" title="Turuncu"></button>
+            </div>
+
+            <button id="btnEraserMath" class="btn btn-ghost btn-eraser" type="button" title="Silgi modunu aç/kapat">
+              Silgi
+            </button>
+
+            <label class="brush-control">
+              <span>Kalınlık: <strong id="mathBrushVal">10</strong>px</span>
+              <input id="mathBrushSize" type="range" min="6" max="18" value="10" />
+            </label>
+
+            <button id="btnSolveMath" class="btn btn-primary">Formülü Çöz</button>
+          </div>
+
+          <!-- Formül & Sonuç Ekranı -->
+          <div class="formula-result-box">
+            <div class="formula-expr-side">
+              <span class="formula-label">Algılanan Formül</span>
+              <div id="mathExprDisplay" class="formula-expr">-</div>
+            </div>
+            <div class="formula-eq">=</div>
+            <div class="formula-ans-side">
+              <span class="formula-label">Sonuç</span>
+              <div id="mathResultDisplay" class="formula-ans">-</div>
+            </div>
+          </div>
+          <div id="mathErrorNote" class="math-error-note hidden"></div>
+
+          <!-- Segmentasyon Sonuç Şeridi -->
+          <div class="segments-section">
+            <div class="feat-group-head">
+              <h4>Segmentasyon: Soldan Sağa Tespit Edilen Karakterler (28×28)</h4>
+              <span id="mathSegCount" class="mono-muted">0 karakter · Tıklayarak düzeltebilirsiniz</span>
+            </div>
+            <div id="mathSegmentsGrid" class="segments-grid">
+              <div class="chart-empty">Bir işlem yazdığınızda her rakam ve operatör ayrı ayrı bölünüp burada gösterilir.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sağ Taraf: 16 Sınıflı Veri Seti Önizleme & Kod -->
+        <div class="panel code-panel">
+          <div class="panel-header">
+            <div class="panel-title">
+              <span class="window-dots"><i></i><i></i><i></i></span>
+              <span class="filename">06_formul_cozucu.py</span>
+            </div>
+            <span class="badge badge-muted">16 Sınıf: 0–9 + 6 Operatör</span>
+          </div>
+
+          <div class="math-symbols-box">
+            <div class="feat-group-head">
+              <h4>Eğitilen Matematik Sembolleri (+ MNIST 0–9)</h4>
+              <span id="mathTrainProgress" class="mono-muted"></span>
+            </div>
+            <div id="mathSymbolSamples" class="symbol-samples-grid"></div>
+          </div>
+
+          <pre class="code-block compact"><code><span class="cm"># 1. Bağlı Bileşenler ile her karakteri bul ve soldan sağa sırala</span>
+kutular = <span class="fn">bagli_bilesen_segmentasyonu</span>(siyah_beyaz_kanvas)
+
+<span class="cm"># 2. Her karakteri 28x28'e ortalayıp 16 sınıflı MathCNN'e toplu ver</span>
+girdiler = [<span class="fn">ortala_28x28</span>(kirp(kutu)) <span class="kw">for</span> kutu <span class="kw">in</span> kutular]
+skorlar  = <span class="fn">math_cnn</span>(torch.<span class="fn">stack</span>(girdiler))
+semboller = [SINIFLAR[i] <span class="kw">for</span> i <span class="kw">in</span> skorlar.<span class="fn">argmax</span>(dim=<span class="num">1</span>)]
+
+<span class="cm"># 3. Birleştirilen ifadeyi işlem önceliğine göre (AST) çöz</span>
+ifade = <span class="str">""</span>.<span class="fn">join</span>(semboller)        <span class="cm"># ör: "(8+4)÷2"</span>
+sonuc = <span class="fn">guvenli_matematik_coz</span>(ifade) <span class="cm"># -> 6</span></code></pre>
+
+          <div class="code-note">
+            <strong>Nasıl Çalışıyor?</strong> Tek rakamdan farklı olarak önce <strong>Connected Components (Bağlı Bileşen)</strong> algoritmasıyla her karakterin sınır kutusu bulunur (<code>÷</code> gibi 3 parçalı semboller dikey örtüşmeyle birleştirilir), ardından tüm karakterler aynı anda 16 sınıflı CNN'den geçirilip AST ayrıştırıcıyla hesaplanır.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Alt Sunum Kontrol Çubuğu -->
+  <footer class="presentation-bar">
+    <button id="btnPrevStep" class="btn btn-ghost" disabled>← Önceki Adım</button>
+    <div class="slide-indicator">
+      <span id="slideCounter">Adım 1 / 6</span>
+      <span class="kbd-hint">Klavye: ← / →</span>
+    </div>
+    <button id="btnNextStep" class="btn btn-primary">Sonraki Adım →</button>
+  </footer>
+
+  <div id="toast" class="toast hidden"></div>
+  <div id="filterTooltip" class="filter-tooltip hidden" role="tooltip"></div>
+
+  <script src="static/static_engine.js"></script>
+  <script src="static/app.js"></script>
+</body>
+</html>
