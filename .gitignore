@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+Girişimcililk/
+static/Yapay Zeka.code-workspace
+.vscode/

@@ -1,0 +1,21 @@
+{
+  "mlp": {
+    "name": "Klasik YSA (MLP)",
+    "architecture": "784 → 128 → 64 → 10",
+    "params": 109386,
+    "epochs": 2,
+    "test_acc": 96.48,
+    "test_loss": 0.1143,
+    "duration": 13.65,
+    "spatial_awareness": "Yok (Görüntüyü düz vektöre çevirir)"
+  },
+  "cnn": {
+    "name": "Evrişimli Sinir Ağı (CNN)",
+    "architecture": "Conv32 → Pool → Conv64 → Pool → FC128 → 10",
+    "params": 421642,
+    "epochs": 5,
+    "test_acc": 99.14,
+    "test_loss": 0.0284,
+    "spatial_awareness": "Yüksek (Kenar, kıvrım ve konum ilişkilerini korur)"
+  }
+}
