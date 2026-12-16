@@ -2377,32 +2377,271 @@ body {
   }
   .topbar {
     flex-wrap: wrap;
-    justify-content: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    gap: 10px;
+  }
+  .stepper {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .stepper::-webkit-scrollbar {
+    display: none;
+  }
+  .step-connector {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  body {
+    overflow-x: hidden;
+  }
+  .topbar {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    font-size: 0.72rem;
+  }
+  .brand h1 {
+    font-size: 0.88rem;
+  }
+  .brand-sub {
+    display: none;
+  }
+  #deviceBadge {
+    display: none;
+  }
+  .status-group {
+    gap: 6px;
+  }
+  .btn-qr, .badge {
+    font-size: 0.7rem;
+    padding: 4px 9px;
+  }
+  .step-btn {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+  }
+  .container {
+    padding: 14px 12px 86px;
+  }
+  .section-header {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .section-header h2 {
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+  .subtitle {
+    font-size: 0.82rem;
+  }
+  .stat-pills {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .stat-pill {
+    min-width: 0;
+    padding: 7px 10px;
+  }
+  .panel-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 14px;
+  }
+  .panel-actions, .train-controls {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .code-block {
+    font-size: 0.72rem;
+    padding: 12px;
+    overflow-x: auto;
+  }
+  .overfit-charts-grid {
+    grid-template-columns: 1fr;
+  }
+  .feat-input-bar {
+    flex-direction: column;
+    text-align: center;
+    padding: 12px 14px;
+  }
+  .feat-color-legend {
+    margin: 0 12px 12px;
+    padding: 9px 11px;
+  }
+  .fcl-stops {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .filter-tooltip {
+    width: calc(100vw - 24px);
+    max-width: 340px;
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: 68px !important;
+    margin: 0 auto;
+    pointer-events: auto;
   }
 }
 
 @media (max-width: 680px) {
   .dataset-grid, .misclassified-grid {
     grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    padding: 12px;
   }
-  .metric-row, .compare-grid {
+  .inspector {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin: 0 12px 12px;
+  }
+  .inspector-head, .inspector-stats, .norm-preview {
+    justify-content: center;
+  }
+  .metric-row {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 8px 12px 12px;
+    gap: 8px;
+  }
+  .compare-grid, .overfit-summary {
     grid-template-columns: 1fr;
+  }
+  .compare-card {
+    margin: 0 12px 14px;
+    padding: 12px;
+  }
+  .chart-card, .table-wrap {
+    margin-left: 12px;
+    margin-right: 12px;
+    padding-left: 0;
+    padding-right: 0;
   }
   .prob-bars {
     grid-template-columns: 1fr;
   }
   .feat-grid {
     grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .feat-group {
+    padding: 0 12px 12px;
   }
   .stage-preview-row {
     flex-direction: column;
     text-align: center;
   }
   .pipeline-visual-grid {
+    grid-template-columns: 1fr 24px 1fr;
+    gap: 6px;
+    padding: 12px;
+  }
+  .pipeline-visual-grid .preview-frame {
+    width: 100%;
+    max-width: 112px;
+    height: auto;
+    aspect-ratio: 1 / 1;
+  }
+  .pipeline-prob-section, .pipeline-code-details {
+    margin: 4px 12px 12px;
+  }
+  .canvas-stage, .math-canvas-stage {
+    padding: 12px;
+  }
+  #drawCanvas {
+    max-width: 340px;
+  }
+  #mathCanvas {
+    aspect-ratio: 760 / 320;
+  }
+  .draw-toolbar, .stress-bar, .canvas-actions {
+    padding: 10px 12px;
+  }
+  .swatch {
+    width: 30px;
+    height: 30px;
+  }
+  .canvas-actions {
     grid-template-columns: 1fr;
   }
-  .pipeline-flow-arrow {
-    transform: rotate(90deg);
+  .formula-result-box {
+    margin: 10px 12px 8px;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+  .formula-expr {
+    font-size: 1.3rem;
+  }
+  .formula-eq {
+    font-size: 1.4rem;
+  }
+  .formula-ans {
+    font-size: 1.65rem;
+  }
+  .formula-ans-side {
+    text-align: left;
+  }
+  .segments-section {
+    padding: 8px 12px 14px;
+  }
+  .seg-card {
+    width: 72px;
+    padding: 6px;
+  }
+  .symbol-samples-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cm-section {
+    padding: 10px 12px;
+  }
+  .cm-table {
+    font-size: 0.65rem;
+    border-spacing: 2px;
+  }
+  .cm-cell {
+    padding: 5px 2px;
+  }
+  .presentation-bar {
+    padding: 9px 12px;
+    gap: 8px;
+  }
+  .presentation-bar .btn {
+    padding: 8px 11px;
+    font-size: 0.78rem;
+  }
+  .kbd-hint {
+    display: none;
+  }
+  .slide-indicator {
+    font-size: 0.78rem;
+  }
+  .toast {
+    left: 12px;
+    right: 12px;
+    bottom: 64px;
     text-align: center;
+  }
+  .qr-modal-card {
+    padding: 22px 16px 18px;
+  }
+  .qr-image-frame img {
+    width: min(240px, 65vw);
+    height: min(240px, 65vw);
   }
 }

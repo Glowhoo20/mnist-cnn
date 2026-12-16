@@ -1220,46 +1220,70 @@ function bindFilterHoverTooltips(conv1Meta, conv2Meta) {
     tip.style.top = `${Math.max(8, y)}px`;
   };
 
+  const showForTile = (tile, e) => {
+    const layer = tile.dataset.layer;
+    const idx = Number(tile.dataset.idx);
+    const meta = layer === "conv1" ? conv1Meta[idx] : conv2Meta[idx];
+    if (!meta) return;
+
+    const matrixHtml = meta.weights
+      ? `<div class="ft-matrix">${meta.weights
+          .flat()
+          .map((v) => `<span class="${v >= 0 ? "w-pos" : "w-neg"}">${v > 0 ? "+" : ""}${v.toFixed(2)}</span>`)
+          .join("")}</div>`
+      : "";
+
+    tip.innerHTML = `
+      <div class="ft-head">
+        <strong>${layer === "conv1" ? "Conv1 (3×3)" : "Conv2 (5×5 Etkin)"} · Filtre #${meta.index}</strong>
+        <span class="ft-act">Tepki: %${meta.activation.toFixed(0)}</span>
+      </div>
+      <div class="ft-pattern">${meta.pattern}</div>
+      <div class="ft-body">
+        <div class="ft-kernel-wrap">
+          <img src="${meta.kernel_image}" alt="Filtre deseni" />
+          <span class="ft-legend">Sarı: Arar · Kırmızı: Bastırır</span>
+        </div>
+        <div class="ft-info">
+          <p>${meta.description}</p>
+          ${matrixHtml}
+        </div>
+      </div>
+    `;
+    tip.classList.remove("hidden");
+    if (e && e.clientX) positionTip(e);
+  };
+
   document.querySelectorAll("#step-5 .feat-tile").forEach((tile) => {
-    tile.addEventListener("mouseenter", (e) => {
-      const layer = tile.dataset.layer;
-      const idx = Number(tile.dataset.idx);
-      const meta = layer === "conv1" ? conv1Meta[idx] : conv2Meta[idx];
-      if (!meta) return;
-
-      const matrixHtml = meta.weights
-        ? `<div class="ft-matrix">${meta.weights
-            .flat()
-            .map((v) => `<span class="${v >= 0 ? "w-pos" : "w-neg"}">${v > 0 ? "+" : ""}${v.toFixed(2)}</span>`)
-            .join("")}</div>`
-        : "";
-
-      tip.innerHTML = `
-        <div class="ft-head">
-          <strong>${layer === "conv1" ? "Conv1 (3×3)" : "Conv2 (5×5 Etkin)"} · Filtre #${meta.index}</strong>
-          <span class="ft-act">Tepki: %${meta.activation.toFixed(0)}</span>
-        </div>
-        <div class="ft-pattern">${meta.pattern}</div>
-        <div class="ft-body">
-          <div class="ft-kernel-wrap">
-            <img src="${meta.kernel_image}" alt="Filtre deseni" />
-            <span class="ft-legend">Sarı: Arar · Kırmızı: Bastırır</span>
-          </div>
-          <div class="ft-info">
-            <p>${meta.description}</p>
-            ${matrixHtml}
-          </div>
-        </div>
-      `;
-      tip.classList.remove("hidden");
-      positionTip(e);
-    });
-
+    tile.addEventListener("mouseenter", (e) => showForTile(tile, e));
     tile.addEventListener("mousemove", positionTip);
     tile.addEventListener("mouseleave", () => {
       tip.classList.add("hidden");
     });
+    // Mobil dokunmatik cihazlar için tıklayarak filtre desenini aç/kapat
+    tile.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const key = `${tile.dataset.layer}-${tile.dataset.idx}`;
+      if (!tip.classList.contains("hidden") && tip.dataset.activeKey === key) {
+        tip.classList.add("hidden");
+        tip.dataset.activeKey = "";
+      } else {
+        tip.dataset.activeKey = key;
+        showForTile(tile, e);
+      }
+    });
   });
+
+  if (!window._filterTipDocBound) {
+    window._filterTipDocBound = true;
+    document.addEventListener("click", () => {
+      const t = document.getElementById("filterTooltip");
+      if (t) {
+        t.classList.add("hidden");
+        t.dataset.activeKey = "";
+      }
+    });
+  }
 }
 
 // ==================== ADIM 6: MATEMATİK FORMÜL ÇÖZÜCÜ ====================
